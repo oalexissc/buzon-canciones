@@ -1,4 +1,4 @@
-const { roomFromReq, resolveLink } = require('./_lib');
+const { roomFromReq, resolveLink, clip } = require('./_lib');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido.' });
@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
   }
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const song = await resolveLink(body.url);
+    const song = await resolveLink(body.url, { title: clip(body.title, 200), artist: clip(body.artist, 200) });
     return res.status(200).json({ song });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message || 'No se pudo convertir el link.' });

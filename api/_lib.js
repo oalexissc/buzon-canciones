@@ -73,34 +73,198 @@ async function sb(path, opts = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-async function resolvePlaylist(clean, isSpotify) {
-  let title = isSpotify ? 'Playlist de Spotify' : 'Playlist de Apple Music';
-  let thumbnail = null;
-  if (isSpotify) {
-    try {
-      const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(clean)}`);
-      if (r.ok) {
-        const d = await r.json();
-        if (d.title) title = d.title;
-        thumbnail = d.thumbnail_url || null;
-      }
-    } catch {
-      /* si falla el oEmbed, se guarda con el título genérico */
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+
+/* ---------- comparar títulos y artistas ---------- */
+function norm(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\(.*?\)|\[.*?\]/g, ' ')
+    .replace(/\s[-–—]\s.*$/, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+function firstArtist(a) {
+  return norm(String(a || '').split(/,|&| feat\.?| ft\.?| x /i)[0]);
+}
+// Elige el resultado cuyo título y artista coinciden; si ninguno coincide, devuelve null.
+function pickBest(cands, title, artist, getTitle, getArtist) {
+  const t = norm(title);
+  const a = firstArtist(artist);
+  let best = null;
+  let bestScore = 0;
+  for (const c of cands || []) {
+    const ct = norm(getTitle(c));
+    const ca = norm(getArtist(c));
+    if (!ct) continue;
+    const artistOk = !a || ca.includes(a) || a.includes(ca);
+    if (!artistOk) continue;
+    const score = ct === t ? 3 : ct.includes(t) || t.includes(ct) ? 2 : 0;
+    if (score > bestScore) {
+      best = c;
+      bestScore = score;
     }
   }
-  return {
-    kind: 'playlist',
-    title,
-    artist: isSpotify ? 'Playlist de Spotify' : 'Playlist de Apple Music',
-    thumbnail,
-    spotify_url: isSpotify ? clean : null,
-    apple_url: isSpotify ? null : clean,
-    page_url: null,
-  };
+  return best;
 }
 
-// Canciones y álbumes: Odesli (song.link) devuelve el link en todas las plataformas.
-async function resolveLink(rawUrl) {
+/* ---------- Apple Music (API pública de iTunes, sin clave) ---------- */
+async function itunes(path) {
+  const r = await fetch(`https://itunes.apple.com/${path}`, { headers: { 'User-Agent': UA } });
+  if (r.status === 429 || r.status === 403) {
+    throw httpError(429, 'Demasiadas conversiones seguidas. Espera un minuto e intenta otra vez.');
+  }
+  if (!r.ok) throw httpError(502, 'Apple Music no respondió. Intenta de nuevo en un momento.');
+  const d = await r.json();
+  return d.results || [];
+}
+function cleanApple(url) {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('uo');
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+function bigArt(url) {
+  return typeof url === 'string' ? url.replace(/\d+x\d+bb/, '600x600bb') : null;
+}
+function parseApple(u) {
+  const parts = u.pathname.split('/').filter(Boolean);
+  const country = /^[a-z]{2}$/.test(parts[0] || '') ? parts[0] : null;
+  const i = u.searchParams.get('i');
+  const last = parts[parts.length - 1] || '';
+  return {
+    country,
+    id: i || (/^\d+$/.test(last) ? last : null),
+    isSong: !!i || parts.includes('song'),
+  };
+}
+async function lookupApple(ap, fallbackCountry) {
+  if (!ap.id) throw httpError(400, 'Ese link de Apple Music no parece una canción ni un álbum.');
+  const countries = [...new Set([ap.country || fallbackCountry, 'us'])];
+  for (const c of countries) {
+    const rows = await itunes(`lookup?id=${ap.id}&country=${c}`);
+    const r = rows.find((x) => x.wrapperType === 'track' || x.wrapperType === 'collection');
+    if (!r) continue;
+    const isTrack = r.wrapperType === 'track';
+    return {
+      kind: isTrack ? 'song' : 'album',
+      title: isTrack ? r.trackName : r.collectionName,
+      artist: r.artistName || '',
+      thumbnail: bigArt(r.artworkUrl100),
+      apple_url: cleanApple(isTrack ? r.trackViewUrl : r.collectionViewUrl),
+    };
+  }
+  throw httpError(422, 'No pude encontrar esa canción en Apple Music. Revisa que el link abra bien.');
+}
+async function searchApple(kind, title, artist, country) {
+  const entity = kind === 'album' ? 'album' : 'song';
+  for (const c of [...new Set([country, 'us'])]) {
+    const rows = await itunes(
+      `search?term=${encodeURIComponent(`${artist} ${title}`.trim())}&media=music&entity=${entity}&limit=10&country=${c}`
+    );
+    const hit = pickBest(rows, title, artist, (x) => x.trackName || x.collectionName, (x) => x.artistName);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/* ---------- Spotify ---------- */
+function findByUri(node, uri, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 14) return undefined;
+  if (node.uri === uri && (node.name || node.title)) return node;
+  for (const v of Object.values(node)) {
+    const f = findByUri(v, uri, depth + 1);
+    if (f) return f;
+  }
+  return undefined;
+}
+// Lee título, artista y portada desde la página pública (sin credenciales).
+async function spotifyMeta(type, id) {
+  try {
+    const r = await fetch(`https://open.spotify.com/embed/${type}/${id}`, { headers: { 'User-Agent': UA } });
+    if (r.ok) {
+      const html = await r.text();
+      const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+      const e = m && findByUri(JSON.parse(m[1]), `spotify:${type}:${id}`);
+      if (e) {
+        const artist =
+          (Array.isArray(e.artists) && e.artists.map((a) => a.name).filter(Boolean).join(', ')) || e.subtitle || '';
+        const cover = e.coverArt && e.coverArt.sources && e.coverArt.sources[0];
+        if ((e.name || e.title) && artist) {
+          return { title: e.name || e.title, artist, thumbnail: safeUrl(cover && cover.url) };
+        }
+      }
+    }
+  } catch {
+    /* se intenta el plan B */
+  }
+  try {
+    const r = await fetch(`https://open.spotify.com/${type}/${id}`, { headers: { 'User-Agent': UA } });
+    if (r.ok) {
+      const html = await r.text();
+      const t = html.match(/<meta property="og:title" content="([^"]+)"/);
+      const d = html.match(/<meta property="og:description" content="([^"]+)"/);
+      const img = html.match(/<meta property="og:image" content="([^"]+)"/);
+      const artist = d && d[1].split('·')[0].trim();
+      if (t && artist) return { title: t[1], artist, thumbnail: safeUrl(img && img[1]) };
+    }
+  } catch {
+    /* sin datos */
+  }
+  throw httpError(422, 'No pude leer los datos de esa canción de Spotify. Revisa que el link abra bien.');
+}
+
+let tokenCache = { token: null, exp: 0 };
+async function spotifyToken() {
+  const id = process.env.SPOTIFY_CLIENT_ID;
+  const secret = process.env.SPOTIFY_CLIENT_SECRET;
+  if (!id || !secret) return null;
+  if (tokenCache.token && Date.now() < tokenCache.exp) return tokenCache.token;
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+  if (!r.ok) return null;
+  const d = await r.json();
+  tokenCache = { token: d.access_token, exp: Date.now() + (d.expires_in - 60) * 1000 };
+  return tokenCache.token;
+}
+// Búsqueda exacta en Spotify. Solo funciona si hay credenciales; si no, devuelve null.
+async function searchSpotify(kind, title, artist) {
+  try {
+    const token = await spotifyToken();
+    if (!token) return null;
+    const type = kind === 'album' ? 'album' : 'track';
+    const q = `${type}:${title} artist:${firstArtist(artist)}`;
+    const r = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=${type}&limit=10`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const items = ((type === 'album' ? d.albums : d.tracks) || {}).items || [];
+    const hit = pickBest(items, title, artist, (x) => x.name, (x) => (x.artists || []).map((a) => a.name).join(' '));
+    return (hit && hit.external_urls && hit.external_urls.spotify) || null;
+  } catch {
+    return null;
+  }
+}
+function spotifySearchLink(title, artist) {
+  return `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${title}`.trim())}`;
+}
+
+/* ---------- conversión Spotify <-> Apple Music ---------- */
+// hint = { title, artist } permite saltarse la lectura de datos (se usa en playlists).
+async function resolveLink(rawUrl, hint = {}) {
   const u = parseMusicUrl(rawUrl);
   if (!u) {
     throw httpError(
@@ -108,32 +272,47 @@ async function resolveLink(rawUrl) {
       'Ese link no es de Spotify ni de Apple Music. Cópialo desde el botón Compartir de la canción.'
     );
   }
-  const clean = u.toString();
-  const isSpotify = u.hostname.includes('spotify');
-
-  if (/\/playlist\//.test(u.pathname)) return resolvePlaylist(clean, isSpotify);
-
-  const country = process.env.COUNTRY || 'EC';
-  const api = `https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(clean)}&userCountry=${country}`;
-  const r = await fetch(api);
-  if (r.status === 429) {
-    throw httpError(429, 'Demasiadas conversiones seguidas. Espera un minuto e intenta otra vez.');
+  if (/\/playlist\//.test(u.pathname)) {
+    throw httpError(400, 'Las playlists se importan por otro camino. Pega el link otra vez.');
   }
-  if (!r.ok) {
-    throw httpError(422, 'No pude encontrar esa canción. Revisa que el link abra bien y vuelve a intentar.');
+  const country = (process.env.COUNTRY || 'EC').toLowerCase();
+  const hasHint = !!(hint.title && hint.artist);
+
+  if (u.hostname.includes('spotify')) {
+    const m = u.pathname.match(/\/(track|album)\/([A-Za-z0-9]+)/);
+    if (!m) throw httpError(400, 'Ese link de Spotify no es una canción ni un álbum.');
+    const kind = m[1] === 'album' ? 'album' : 'song';
+    const meta = hasHint ? { title: hint.title, artist: hint.artist, thumbnail: null } : await spotifyMeta(m[1], m[2]);
+    const apple = await searchApple(kind, meta.title, meta.artist, country);
+    return {
+      kind,
+      title: meta.title,
+      artist: meta.artist,
+      thumbnail: meta.thumbnail || bigArt(apple && apple.artworkUrl100),
+      spotify_url: `https://open.spotify.com/${m[1]}/${m[2]}`,
+      apple_url: apple ? cleanApple(apple.trackViewUrl || apple.collectionViewUrl) : null,
+      page_url: null,
+    };
   }
-  const d = await r.json();
-  const ent = (d.entitiesByUniqueId && d.entitiesByUniqueId[d.entityUniqueId]) || {};
-  const links = d.linksByPlatform || {};
+
+  const ap = parseApple(u);
+  let meta;
+  if (hasHint) {
+    meta = { kind: ap.isSong ? 'song' : 'album', title: hint.title, artist: hint.artist, thumbnail: null, apple_url: cleanApple(u.toString()) };
+  } else {
+    meta = await lookupApple(ap, country);
+  }
+  const exact = await searchSpotify(meta.kind, meta.title, meta.artist);
   return {
-    kind: ent.type === 'album' ? 'album' : 'song',
-    title: ent.title || 'Sin título',
-    artist: ent.artistName || '',
-    thumbnail: ent.thumbnailUrl || null,
-    spotify_url: (links.spotify && links.spotify.url) || (isSpotify ? clean : null),
-    apple_url: (links.appleMusic && links.appleMusic.url) || (isSpotify ? null : clean),
-    page_url: d.pageUrl || null,
+    kind: meta.kind,
+    title: meta.title,
+    artist: meta.artist,
+    thumbnail: meta.thumbnail,
+    apple_url: meta.apple_url,
+    // Sin credenciales de Spotify no hay búsqueda exacta: se deja un link que abre la búsqueda ya escrita.
+    spotify_url: exact || spotifySearchLink(meta.title, meta.artist),
+    page_url: null,
   };
 }
 
-module.exports = { httpError, roomFromReq, clip, safeUrl, sb, resolveLink };
+module.exports = { httpError, roomFromReq, clip, safeUrl, parseMusicUrl, sb, resolveLink, norm, pickBest };

@@ -1,7 +1,8 @@
 const { httpError, roomFromReq, clip, safeUrl, sb } = require('./_lib');
 
 const COLUMNS =
-  'id,author,kind,title,artist,thumbnail,spotify_url,apple_url,page_url,note,reactions,pinned,created_at';
+  'id,author,kind,title,artist,thumbnail,spotify_url,apple_url,page_url,note,tracks,reactions,pinned,created_at';
+const AUTHORS = ['Sapito', 'Sapita'];
 const REACTIONS = ['corazon', 'telarana', 'audifonos'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_BODY = { headers: { Prefer: 'return=minimal' } };
@@ -9,6 +10,16 @@ const NO_BODY = { headers: { Prefer: 'return=minimal' } };
 function uuid(value) {
   if (typeof value !== 'string' || !UUID.test(value)) throw httpError(400, 'Identificador inválido.');
   return value;
+}
+
+function cleanTracks(list) {
+  if (!Array.isArray(list)) return null;
+  return list.slice(0, 50).map((t) => ({
+    title: clip(t && t.title, 200),
+    artist: clip(t && t.artist, 200),
+    spotify_url: safeUrl(t && t.spotify_url),
+    apple_url: safeUrl(t && t.apple_url),
+  }));
 }
 
 module.exports = async (req, res) => {
@@ -27,9 +38,9 @@ module.exports = async (req, res) => {
     if (body.action === 'add') {
       const s = body.song || {};
       const kind = ['song', 'album', 'playlist'].includes(s.kind) ? s.kind : null;
-      const author = clip(body.author, 30);
+      const author = AUTHORS.includes(body.author) ? body.author : null;
       const title = clip(s.title, 200);
-      if (!kind || !author || !title) throw httpError(400, 'Falta información de la canción o tu nombre.');
+      if (!kind || !author || !title) throw httpError(400, 'Falta información de la canción o elegir si eres Sapito o Sapita.');
       await sb('songs', {
         method: 'POST',
         ...NO_BODY,
@@ -44,6 +55,7 @@ module.exports = async (req, res) => {
           apple_url: safeUrl(s.apple_url),
           page_url: safeUrl(s.page_url),
           note: clip(body.note, 140) || null,
+          tracks: kind === 'playlist' ? cleanTracks(s.tracks) : null,
         }),
       });
       return res.status(200).json({ ok: true });
