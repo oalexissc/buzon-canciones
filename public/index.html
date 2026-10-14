@@ -148,6 +148,30 @@ input::placeholder{color:#6b6f93}
 
 .foot{display:flex;justify-content:center;margin-top:8px}
 
+/* Elegir quién eres */
+.who{border:0;padding:0;margin:0 0 14px}
+.who legend{font-weight:800;padding:0;margin:0 0 6px}
+.who .opts{display:flex;gap:10px}
+.pick{
+  position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;
+  padding:10px;cursor:pointer;font-family:'Bagel Fat One',sans-serif;font-weight:400;font-size:1.15rem;
+  color:var(--marino);background:var(--papel);border:3px solid var(--marino);border-radius:14px;
+}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick .ico{width:54px;height:54px}
+.pick:has(input:checked){background:var(--sol);box-shadow:3px 3px 0 var(--marino)}
+.pick:has(input:focus-visible){outline:3px solid var(--rojo);outline-offset:2px}
+
+/* Lista de canciones de una playlist */
+.tracks{margin-top:14px}
+.tracks summary{cursor:pointer;font-weight:800}
+.tracks ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.track{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;background:#fff;border:2.5px solid var(--marino);border-radius:12px}
+.tinfo{display:flex;flex-direction:column;min-width:0;flex:1 1 160px}
+.tname{font-weight:800;overflow-wrap:anywhere}
+.tartist{font-size:.85rem;font-weight:600;color:#3b3f6b}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap}
+
 /* ¡POW! al enviar */
 .pow{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:10}
 .pow.show{display:grid}
@@ -231,10 +255,13 @@ input::placeholder{color:#6b6f93}
         <input id="code" type="text" required minlength="4" maxlength="64" autocapitalize="none" spellcheck="false">
         <p class="hint">Si es la primera vez, inventa un código y pásaselo a ella. Tiene que ser idéntico en los dos celulares (mínimo 4 caracteres).</p>
       </div>
-      <div class="field">
-        <label for="name">Tu nombre</label>
-        <input id="name" type="text" required maxlength="30" placeholder="Así te verá en cada canción">
-      </div>
+      <fieldset class="who">
+        <legend>¿Quién eres?</legend>
+        <div class="opts">
+          <label class="pick"><input type="radio" name="who" value="Sapito"><svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><use href="#hero"/></svg>Sapito</label>
+          <label class="pick"><input type="radio" name="who" value="Sapita"><svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><use href="#cat"/></svg>Sapita</label>
+        </div>
+      </fieldset>
       <button class="btn" type="submit">Entrar</button>
       <p id="gateStatus" class="status error" role="alert"></p>
     </form>
@@ -248,7 +275,7 @@ input::placeholder{color:#6b6f93}
         <div class="field">
           <label for="url">Link de Spotify o Apple Music</label>
           <input id="url" type="text" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="Pega aquí el link de la canción, álbum o playlist">
-          <p class="hint">Playlists: se guardan tal cual. Si ella usa la otra app, el botón "Pasarla a la otra app" la lleva a un conversor.</p>
+          <p class="hint">Sirve con canciones, álbumes y playlists públicas. Las playlists tardan un poco porque se convierten canción por canción.</p>
         </div>
         <div class="field">
           <label for="note">Dedicatoria (opcional)</label>
@@ -265,7 +292,7 @@ input::placeholder{color:#6b6f93}
     <h2 id="feedTitle" hidden>Lo que se han mandado</h2>
     <div id="feed"></div>
 
-    <div class="foot"><button id="leaveBtn" class="textbtn" type="button">Cambiar código o nombre</button></div>
+    <div class="foot"><button id="leaveBtn" class="textbtn" type="button">Cambiar código o quién soy</button></div>
   </section>
 </main>
 
@@ -283,8 +310,10 @@ input::placeholder{color:#6b6f93}
     del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
 
+  var WHO = ['Sapito', 'Sapita'];
   var code = store.get('buzon:code') || '';
   var name = store.get('buzon:name') || '';
+  if (WHO.indexOf(name) === -1) name = '';
   var preview = null, songs = [], lastSig = '', timer = null;
 
   var KIND = { song: 'Canción', album: 'Álbum', playlist: 'Playlist' };
@@ -317,6 +346,7 @@ input::placeholder{color:#6b6f93}
     s.appendChild(u);
     return s;
   }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function isHttps(u) { return typeof u === 'string' && u.indexOf('https://') === 0; }
   function ago(iso) {
     var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -343,7 +373,11 @@ input::placeholder{color:#6b6f93}
     });
     var data = {};
     try { data = await r.json(); } catch (e) {}
-    if (!r.ok) throw new Error(data.error || 'Algo salió mal. Intenta de nuevo.');
+    if (!r.ok) {
+      var err = new Error(data.error || 'Algo salió mal. Intenta de nuevo.');
+      err.status = r.status;
+      throw err;
+    }
     return data;
   }
 
@@ -363,8 +397,25 @@ input::placeholder{color:#6b6f93}
   }
 
   /* ---------- tarjetas ---------- */
+  function isSearch(u) { return typeof u === 'string' && u.indexOf('open.spotify.com/search/') !== -1; }
   function linkBtn(label, href, cls) {
     return el('a', { class: 'btn ' + cls, href: href, target: '_blank', rel: 'noopener noreferrer', text: label });
+  }
+
+  function trackList(tracks, open) {
+    var d = el('details', { class: 'tracks' }, el('summary', { text: 'Ver las ' + tracks.length + ' canciones y abrirlas en tu app' }));
+    if (open) d.open = true;
+    var ul = el('ul');
+    tracks.forEach(function (t) {
+      var b = el('div', { class: 'tbtns' });
+      if (isHttps(t.spotify_url)) b.append(linkBtn(isSearch(t.spotify_url) ? 'Buscar en Spotify' : 'Spotify', t.spotify_url, 'sp small'));
+      if (isHttps(t.apple_url)) b.append(linkBtn('Apple Music', t.apple_url, 'am small'));
+      ul.append(el('li', { class: 'track' },
+        el('div', { class: 'tinfo' }, el('span', { class: 'tname', text: t.title || 'Sin título' }), t.artist ? el('span', { class: 'tartist', text: t.artist }) : null),
+        b));
+    });
+    d.append(ul);
+    return d;
   }
 
   function card(s, o) {
@@ -392,15 +443,16 @@ input::placeholder{color:#6b6f93}
     var links = el('div', { class: 'links' });
     if (s.kind === 'playlist') {
       var own = s.spotify_url || s.apple_url;
-      if (isHttps(own)) links.append(linkBtn(s.spotify_url ? 'Abrir en Spotify' : 'Abrir en Apple Music', own, s.spotify_url ? 'sp' : 'am'));
-      links.append(linkBtn('Pasarla a la otra app', 'https://www.tunemymusic.com/transfer', 'ghost'));
+      if (isHttps(own)) links.append(linkBtn(s.spotify_url ? 'Abrir playlist en Spotify' : 'Abrir playlist en Apple Music', own, s.spotify_url ? 'sp' : 'am'));
     } else {
-      if (isHttps(s.spotify_url)) links.append(linkBtn('Abrir en Spotify', s.spotify_url, 'sp'));
+      if (isHttps(s.spotify_url)) links.append(linkBtn(isSearch(s.spotify_url) ? 'Buscar en Spotify' : 'Abrir en Spotify', s.spotify_url, 'sp'));
       else links.append(el('span', { class: 'missing', text: 'No la encontré en Spotify' }));
       if (isHttps(s.apple_url)) links.append(linkBtn('Abrir en Apple Music', s.apple_url, 'am'));
       else links.append(el('span', { class: 'missing', text: 'No la encontré en Apple Music' }));
     }
+    if (s.kind !== 'playlist' && isSearch(s.spotify_url)) links.append(el('span', { class: 'missing', text: 'Abre Spotify con la canción escrita: toca el primer resultado.' }));
     art.append(links);
+    if (s.kind === 'playlist' && s.tracks && s.tracks.length) art.append(trackList(s.tracks, o.openTracks));
 
     if (o.id) {
       var react = el('div', { class: 'react' });
@@ -426,22 +478,14 @@ input::placeholder{color:#6b6f93}
     return art;
   }
 
-  function toneFor(order, author) {
-    if (!order.length) return 'azul';
-    var i = order.indexOf(author);
-    if (i === -1) return 'rosa';
-    return i === 0 ? 'azul' : 'rosa';
-  }
+  function toneFor(author) { return author === 'Sapita' ? 'rosa' : 'azul'; }
 
   function render() {
-    var order = [];
-    songs.slice().reverse().forEach(function (s) { if (order.indexOf(s.author) === -1) order.push(s.author); });
-
     var daily = $('#daily'); daily.replaceChildren();
     var pinned = songs.filter(function (s) { return s.pinned; })[0];
     if (pinned) {
       daily.append(el('h2', { text: 'Canción del día' }),
-        card(pinned, { tone: toneFor(order, pinned.author), id: pinned.id, author: pinned.author, when: pinned.created_at, note: pinned.note, daily: true }));
+        card(pinned, { tone: toneFor(pinned.author), id: pinned.id, author: pinned.author, when: pinned.created_at, note: pinned.note, daily: true }));
     }
 
     var feed = $('#feed'); feed.replaceChildren();
@@ -454,7 +498,7 @@ input::placeholder{color:#6b6f93}
       return;
     }
     songs.filter(function (s) { return !s.pinned; }).forEach(function (s) {
-      feed.append(card(s, { tone: toneFor(order, s.author), id: s.id, author: s.author, when: s.created_at, note: s.note }));
+      feed.append(card(s, { tone: toneFor(s.author), id: s.id, author: s.author, when: s.created_at, note: s.note }));
     });
   }
 
@@ -485,44 +529,99 @@ input::placeholder{color:#6b6f93}
     code = ''; name = ''; songs = []; lastSig = ''; preview = null;
     clearInterval(timer);
     $('#app').hidden = true; $('#gate').hidden = false;
-    $('#code').value = ''; $('#name').value = '';
+    $('#code').value = '';
+    document.querySelectorAll('input[name="who"]').forEach(function (r) { r.checked = false; });
   }
 
   $('#gateForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var c = $('#code').value.trim(), n = $('#name').value.trim();
+    var c = $('#code').value.trim();
+    var chosen = document.querySelector('input[name="who"]:checked');
+    var n = chosen ? chosen.value : '';
     var gs = $('#gateStatus');
     if (c.length < 4) { gs.textContent = 'El código necesita al menos 4 caracteres.'; return; }
-    if (!n) { gs.textContent = 'Escribe tu nombre para que ella sepa quién manda cada canción.'; return; }
+    if (!n) { gs.textContent = 'Elige si eres Sapito o Sapita.'; return; }
     gs.textContent = '';
     code = c; name = n;
     store.set('buzon:code', c); store.set('buzon:name', n);
     enter();
   });
 
+  function showPreview() {
+    var c = card(preview, { tone: toneFor(name), author: name, when: new Date().toISOString(), note: $('#note').value.trim(), openTracks: true });
+    c.append(el('div', { class: 'preview-actions' },
+      el('button', { class: 'btn', type: 'button', text: 'Enviar al buzón', onclick: send }),
+      el('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: cancelPreview })));
+    $('#preview').replaceChildren(c);
+  }
+  function cancelPreview() {
+    job++; preview = null; $('#preview').replaceChildren(); setStatus('');
+    $('#convertBtn').disabled = false;
+  }
+
+  var job = 0;
+  async function convertTrack(t) {
+    var body = { url: t.url, title: t.title, artist: t.artist };
+    try {
+      return (await api('/api/convert', { method: 'POST', body: body })).song;
+    } catch (e) {
+      if (e.status !== 429) throw e;
+      await sleep(20000); // el conversor pidió esperar: un reintento
+      return (await api('/api/convert', { method: 'POST', body: body })).song;
+    }
+  }
+
+  async function convertPlaylist(url, mine) {
+    setStatus('Leyendo la playlist…', 'loading');
+    var d = await api('/api/playlist', { method: 'POST', body: { url: url } });
+    if (mine !== job) return;
+    var pl = d.playlist, isSp = pl.source === 'spotify', n = pl.tracks.length, failed = 0;
+    preview = {
+      kind: 'playlist', title: pl.title, thumbnail: pl.thumbnail,
+      artist: n + (n === 1 ? ' canción' : ' canciones') + (pl.truncated ? ' (las primeras)' : ''),
+      spotify_url: isSp ? pl.sourceUrl : null, apple_url: isSp ? null : pl.sourceUrl, tracks: []
+    };
+    $('#preview').replaceChildren(el('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: cancelPreview }));
+    for (var i = 0; i < n; i++) {
+      if (mine !== job) return;
+      setStatus('Convirtiendo canciones (' + (i + 1) + ' de ' + n + ')' + (d.delayMs > 2000 ? '. Va con pausas para no saturar a Apple y Spotify.' : '…'), 'loading');
+      var t = pl.tracks[i];
+      try {
+        var c = await convertTrack(t);
+        if (mine !== job) return;
+        preview.tracks.push({ title: c.title || t.title, artist: c.artist || t.artist, spotify_url: c.spotify_url, apple_url: c.apple_url });
+      } catch (e) {
+        if (mine !== job) return;
+        failed++;
+        preview.tracks.push({ title: t.title, artist: t.artist, spotify_url: isSp ? t.url : null, apple_url: isSp ? null : t.url });
+      }
+      if (i < n - 1) await sleep(d.delayMs);
+    }
+    if (mine !== job) return;
+    setStatus(failed ? 'Listo. ' + failed + ' canciones no se pudieron convertir y quedaron solo con su link original.' : 'Lista. Así se verá, si está bien, envíala.');
+    showPreview();
+  }
+
   $('#composer').addEventListener('submit', async function (e) {
     e.preventDefault();
     var url = $('#url').value.trim();
     if (!url) { setStatus('Pega primero un link de Spotify o Apple Music.', 'error'); return; }
-    var btn = $('#convertBtn');
+    var btn = $('#convertBtn'), mine = ++job;
     btn.disabled = true; preview = null; $('#preview').replaceChildren();
-    setStatus('Buscando la canción…', 'loading');
     try {
-      var d = await api('/api/convert', { method: 'POST', body: { url: url } });
-      preview = d.song;
-      setStatus('Así se verá. Si está bien, envíala.');
-      var order = [];
-      songs.slice().reverse().forEach(function (s) { if (order.indexOf(s.author) === -1) order.push(s.author); });
-      var c = card(preview, { tone: toneFor(order, name), author: name, when: new Date().toISOString(), note: $('#note').value.trim() });
-      c.append(el('div', { class: 'preview-actions' },
-        el('button', { class: 'btn', type: 'button', text: 'Enviar al buzón', onclick: send }),
-        el('button', { class: 'btn ghost', type: 'button', text: 'Cancelar', onclick: function () {
-          preview = null; $('#preview').replaceChildren(); setStatus('');
-        } })));
-      $('#preview').replaceChildren(c);
+      if (/\/playlist\//.test(url)) {
+        await convertPlaylist(url, mine);
+      } else {
+        setStatus('Buscando la canción…', 'loading');
+        var d = await api('/api/convert', { method: 'POST', body: { url: url } });
+        if (mine !== job) return;
+        preview = d.song;
+        setStatus('Así se verá. Si está bien, envíala.');
+        showPreview();
+      }
     } catch (err) {
-      setStatus(err.message, 'error');
-    } finally { btn.disabled = false; }
+      if (mine === job) setStatus(err.message, 'error');
+    } finally { if (mine === job) btn.disabled = false; }
   });
 
   async function send() {
