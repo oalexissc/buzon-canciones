@@ -148,6 +148,18 @@ input::placeholder{color:#6b6f93}
 
 .foot{display:flex;justify-content:center;margin-top:8px}
 
+/* Comentarios */
+.comments{margin-top:14px;display:grid;gap:8px}
+.comment{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:2.5px solid var(--marino);border-radius:14px}
+.comment.rosa{background:#FFF0F6}
+.comment.azul{background:#EEF4FF}
+.comment .ico{width:30px;height:30px;flex:none}
+.cbody{flex:1;min-width:0}
+.cmeta{display:flex;gap:8px;align-items:baseline;font-size:.9rem}
+.ctext{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
+.cform{display:flex;gap:8px;margin-top:2px}
+.cform input{flex:1;min-width:0;padding:9px 12px}
+
 /* Elegir quién eres */
 .who{border:0;padding:0;margin:0 0 14px}
 .who legend{font-weight:800;padding:0;margin:0 0 6px}
@@ -397,8 +409,25 @@ input::placeholder{color:#6b6f93}
 
   /* ---------- tarjetas ---------- */
   function isSearch(u) { return typeof u === 'string' && u.indexOf('open.spotify.com/search/') !== -1; }
+  // En Android, los links https suelen abrirse en el navegador. Con un "intent" se pide abrir la app
+  // directamente; si la app no está instalada, Android abre el link normal en el navegador.
+  var ANDROID = /Android/i.test(navigator.userAgent);
+  function appLink(url) {
+    if (!ANDROID) return null;
+    try {
+      var u = new URL(url), pkg = null;
+      if (u.hostname === 'open.spotify.com') pkg = 'com.spotify.music';
+      else if (u.hostname === 'music.apple.com') pkg = 'com.apple.android.music';
+      if (!pkg) return null;
+      return 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=' + pkg +
+        ';S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+    } catch (e) { return null; }
+  }
   function linkBtn(label, href, cls) {
-    return el('a', { class: 'btn ' + cls, href: href, target: '_blank', rel: 'noopener noreferrer', text: label });
+    var app = appLink(href);
+    var attrs = { class: 'btn ' + cls, href: app || href, text: label };
+    if (!app) { attrs.target = '_blank'; attrs.rel = 'noopener noreferrer'; }
+    return el('a', attrs);
   }
 
   function trackList(tracks, open) {
@@ -415,6 +444,34 @@ input::placeholder{color:#6b6f93}
     });
     d.append(ul);
     return d;
+  }
+
+  function commentsBlock(s, o) {
+    var wrap = el('div', { class: 'comments' });
+    (s.comments || []).forEach(function (c) {
+      var t = toneFor(c.author);
+      var row = el('div', { class: 'comment ' + t }, icon(t === 'rosa' ? 'cat' : 'hero'),
+        el('div', { class: 'cbody' },
+          el('div', { class: 'cmeta' }, el('strong', { text: c.author }), el('span', { class: 'when', text: ago(c.created_at) })),
+          el('p', { class: 'ctext', text: c.text })));
+      if (c.author === name) {
+        row.append(el('button', { class: 'textbtn', type: 'button', text: 'Borrar', onclick: function () {
+          act({ action: 'uncomment', id: o.id, commentId: c.id, author: name });
+        } }));
+      }
+      wrap.append(row);
+    });
+    var input = el('input', { type: 'text', maxlength: '300', placeholder: '¿Qué te gustó de esta canción?', 'aria-label': 'Escribir un comentario', 'data-id': o.id, autocomplete: 'off' });
+    var form = el('form', { class: 'cform' }, input, el('button', { class: 'btn small', type: 'submit', text: 'Comentar' }));
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      act({ action: 'comment', id: o.id, author: name, text: text });
+    });
+    wrap.append(form);
+    return wrap;
   }
 
   function card(s, o) {
@@ -473,6 +530,7 @@ input::placeholder{color:#6b6f93}
         onclick: function () { if (confirm('¿Borrar esta canción del buzón?')) act({ action: 'delete', id: o.id }); }
       }));
       art.append(react);
+      art.append(commentsBlock(s, o));
     }
     return art;
   }
@@ -480,6 +538,19 @@ input::placeholder{color:#6b6f93}
   function toneFor(author) { return author === 'Sapita' ? 'rosa' : 'azul'; }
 
   function render() {
+    var drafts = {}, focusId = null;
+    document.querySelectorAll('.cform input').forEach(function (i) {
+      if (i.value) drafts[i.dataset.id] = i.value;
+      if (document.activeElement === i) focusId = i.dataset.id;
+    });
+    renderInner();
+    document.querySelectorAll('.cform input').forEach(function (i) {
+      if (drafts[i.dataset.id]) i.value = drafts[i.dataset.id];
+      if (focusId && i.dataset.id === focusId) i.focus();
+    });
+  }
+
+  function renderInner() {
     var daily = $('#daily'); daily.replaceChildren();
     var pinned = songs.filter(function (s) { return s.pinned; })[0];
     if (pinned) {
