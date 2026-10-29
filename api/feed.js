@@ -1,7 +1,8 @@
+const crypto = require('crypto');
 const { httpError, roomFromReq, clip, safeUrl, sb } = require('./_lib');
 
 const COLUMNS =
-  'id,author,kind,title,artist,thumbnail,spotify_url,apple_url,page_url,note,tracks,reactions,pinned,created_at';
+  'id,author,kind,title,artist,thumbnail,spotify_url,apple_url,page_url,note,tracks,comments,reactions,pinned,created_at';
 const AUTHORS = ['Sapito', 'Sapita'];
 const REACTIONS = ['corazon', 'telarana', 'audifonos'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,6 +74,31 @@ module.exports = async (req, res) => {
         ...NO_BODY,
         body: JSON.stringify({ reactions }),
       });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (body.action === 'comment') {
+      const id = uuid(body.id);
+      const author = AUTHORS.includes(body.author) ? body.author : null;
+      const text = clip(body.text, 300);
+      if (!author || !text) throw httpError(400, 'Escribe un comentario y elige si eres Sapito o Sapita.');
+      const rows = await sb(`songs?id=eq.${id}&room=eq.${room}&select=comments`);
+      if (!rows.length) throw httpError(404, 'Esa canción ya no está en el buzón.');
+      const comments = Array.isArray(rows[0].comments) ? rows[0].comments : [];
+      if (comments.length >= 50) throw httpError(400, 'Esta canción ya tiene muchos comentarios.');
+      comments.push({ id: crypto.randomUUID(), author, text, created_at: new Date().toISOString() });
+      await sb(`songs?id=eq.${id}&room=eq.${room}`, { method: 'PATCH', ...NO_BODY, body: JSON.stringify({ comments }) });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (body.action === 'uncomment') {
+      const id = uuid(body.id);
+      const rows = await sb(`songs?id=eq.${id}&room=eq.${room}&select=comments`);
+      if (!rows.length) throw httpError(404, 'Esa canción ya no está en el buzón.');
+      const comments = (Array.isArray(rows[0].comments) ? rows[0].comments : []).filter(
+        (c) => !(c.id === body.commentId && c.author === body.author)
+      );
+      await sb(`songs?id=eq.${id}&room=eq.${room}`, { method: 'PATCH', ...NO_BODY, body: JSON.stringify({ comments }) });
       return res.status(200).json({ ok: true });
     }
 
