@@ -85,8 +85,6 @@ h1{
 .bar{height:20px;border:3px solid var(--marino);border-radius:999px;background:#fff;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--rosa);transition:width .3s}
 .bartext{margin:8px 0 14px;font-weight:800}
-.ideas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.ideas .hint{width:100%;margin:0}
 .todos{list-style:none;margin:0 0 22px;padding:0}
 .todo{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 10px;background:var(--papel);border:2.5px solid var(--marino);border-radius:14px}
 .todo.done{background:#FFF3B8}
@@ -112,6 +110,14 @@ h2{
   background:#fff; border:3px solid var(--marino); border-radius:18px;
   box-shadow:5px 5px 0 var(--marino); padding:18px; margin-bottom:24px;
 }
+.todo-panel{position:relative;isolation:isolate;padding-bottom:96px}
+.todo-panel::before,.todo-panel::after{
+  content:'';position:absolute;bottom:10px;width:72px;height:72px;opacity:.18;
+  background:center/contain no-repeat;pointer-events:none;z-index:0
+}
+.todo-panel::before{left:14px;background-image:url('img/osquitar-avatar.png');transform:rotate(-8deg)}
+.todo-panel::after{right:14px;background-image:url('img/andreita-avatar.png');transform:rotate(8deg)}
+.todo-panel>*{position:relative;z-index:1}
 .panel h2{margin-top:0;text-shadow:none}
 label{display:block;font-weight:800;margin:0 0 6px}
 .field{margin-bottom:14px}
@@ -356,15 +362,14 @@ input::placeholder{color:#6b6f93}
     </div>
 
     <div id="viewTodos" role="tabpanel" aria-labelledby="tabTodos" hidden>
-      <div class="panel">
+      <div class="panel todo-panel">
         <h2>Cosas por hacer siendo novios</h2>
         <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
         <p id="barText" class="bartext" aria-live="polite"></p>
         <form id="todoForm" class="cform" autocomplete="off">
-          <input id="todoText" type="text" maxlength="140" placeholder="Algo que hacer juntos" aria-label="Nueva actividad">
+          <input id="todoText" type="text" maxlength="140" placeholder="Escribe algo que quieran hacer juntos" aria-label="Nueva actividad">
           <button class="btn small" type="submit">Agregar</button>
         </form>
-        <div id="ideas" class="ideas"></div>
         <p id="todoStatus" class="status" role="status" aria-live="polite"></p>
       </div>
       <h2 id="pendingTitle" hidden>Por hacer</h2>
@@ -689,9 +694,6 @@ input::placeholder{color:#6b6f93}
 
   /* ---------- cosas por hacer juntos ---------- */
   var todos = [], lastTodoSig = '', view = 'songs';
-  var IDEAS = ['Ver el atardecer juntos', 'Hacer un picnic', 'Ir al cine y compartir canchita', 'Cocinar algo juntos',
-    'Sacarnos fotos en una cabina', 'Armar una playlist de los dos', 'Una noche de películas en casa',
-    'Ir por un helado', 'Escribirnos una carta', 'Conocer un lugar nuevo'];
 
   function setTodoStatus(msg, kind) {
     var st = $('#todoStatus');
@@ -730,7 +732,11 @@ input::placeholder{color:#6b6f93}
     var cb = el('input', { type: 'checkbox', 'aria-label': t.text });
     cb.checked = !!t.done;
     cb.addEventListener('change', function () { toggleTodo(t); });
-    var meta = t.done ? 'Hecha por ' + (t.done_by || '') + ' el ' + dayLabel(t.done_at) : 'Agregada por ' + t.added_by;
+    var meta = 'Agregada por ' + t.added_by;
+    if (t.done) {
+      meta += ' · Hecha por ' + (t.done_by || 'sin especificar');
+      if (t.done_at) meta += ' el ' + dayLabel(t.done_at);
+    }
     return el('li', { class: 'todo' + (t.done ? ' done' : '') },
       el('span', { class: 'tick' }, cb, el('span', { class: 'box', 'aria-hidden': 'true' })),
       el('div', { class: 'tinfo2' }, el('span', { class: 'ttext2', text: t.text }), el('span', { class: 'tmeta', text: meta })),
@@ -746,7 +752,7 @@ input::placeholder{color:#6b6f93}
     $('#barFill').style.width = total ? Math.round(done.length / total * 100) + '%' : '0%';
     $('#barText').textContent = total
       ? done.length + ' de ' + total + ' hechas'
-      : 'Todavía no hay nada en la lista. Agrega la primera o toca una idea.';
+      : 'Todavía no hay actividades. Escriban arriba la primera.';
 
     var P = $('#todoPending'), D = $('#todoDone');
     P.replaceChildren(); D.replaceChildren();
@@ -755,18 +761,6 @@ input::placeholder{color:#6b6f93}
     done.forEach(function (t) { D.append(todoRow(t)); });
     $('#pendingTitle').hidden = !total;
     $('#doneTitle').hidden = !done.length;
-
-    var have = todos.map(function (t) { return t.text.toLowerCase(); });
-    var free = IDEAS.filter(function (i) { return have.indexOf(i.toLowerCase()) === -1; }).slice(0, 6);
-    var I = $('#ideas'); I.replaceChildren();
-    if (free.length) {
-      I.append(el('p', { class: 'hint', text: 'Ideas para empezar:' }));
-      free.forEach(function (i) {
-        I.append(el('button', { class: 'chip', type: 'button', text: '+ ' + i, onclick: function () {
-          todoAct({ action: 'add', author: name, text: i });
-        } }));
-      });
-    }
   }
   $('#todoForm').addEventListener('submit', function (e) {
     e.preventDefault();

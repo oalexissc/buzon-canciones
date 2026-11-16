@@ -16,7 +16,7 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 
 - Andreita lanza un beso (salen corazones) y Osquitar guiña un ojo, cada 7 segundos y cada vez que se les toca. Con "reducir movimiento" activado en el celular, no se mueven solos.
 - Los avatares de las tarjetas y comentarios usan sus mismos dibujos: Osquitar es Sapito y Andreita es Sapita.
-- La pestaña **Por hacer juntos** es una lista compartida con casillas de hecho / por hacer, barra de avance e ideas para empezar. Cada actividad muestra quién la agregó y quién la marcó como hecha. Para que funcione hay que correr en Supabase el bloque `todos` de `supabase.sql`.
+- La pestaña **Por hacer juntos** es una lista compartida: ustedes agregan sus actividades manualmente, pueden marcarlas como hechas y cada una muestra quién la agregó y quién la completó. Para que funcione hay que correr en Supabase el bloque `todos` de `supabase.sql`.
 
 ## Cómo convierte (importante)
 
