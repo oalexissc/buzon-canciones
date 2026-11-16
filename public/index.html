@@ -14,6 +14,8 @@
   --chicle:#FFC4DB; --rosa:#FF4F8B; --moño:#D81B60; --rojo:#E3243B;
   --marino:#1C2B6E; --papel:#FFF7FB; --tinta:#1A1B3A; --cielo:#C4DAFF;
   --sol:#FFD93B; --fondo:#FFE3EE;
+  --sapita-skin:#f2c7a6; --sapita-hair:#26223e;
+  --sapito-skin:#f2c7a6; --sapito-hair:#26223e;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -50,21 +52,21 @@ h1{
   background:#fff;border:3px solid var(--marino);border-radius:24%;box-shadow:4px 4px 0 var(--marino);
   -webkit-tap-highlight-color:transparent;
 }
-.face img{display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none}
-.face-her img{filter:var(--sapita-filter,none)}
-.face-him img{filter:var(--sapito-filter,none)}
+.face img{position:relative;z-index:1;display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.face-colorization{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.face-colorization use{pointer-events:none}
 .face-her{transform:rotate(-4deg);animation:bobL 3.6s ease-in-out infinite}
 .face-him{transform:rotate(4deg);animation:bobR 3.2s ease-in-out .6s infinite}
 @keyframes bobL{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-4px)}}
 @keyframes bobR{0%,100%{transform:rotate(4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-4px)}}
-.pupil{position:absolute;width:var(--d);aspect-ratio:1;border-radius:50%;background:var(--tinta);transform:translate(-50%,-50%);transition:transform .18s ease}
+.pupil{position:absolute;z-index:2;width:var(--d);aspect-ratio:1;border-radius:50%;background:var(--tinta);transform:translate(-50%,-50%);transition:transform .18s ease}
 .face-her.kissing{animation:none;transform:rotate(-8deg) scale(1.06)}
 .face-her.kissing .pupil{transform:translate(calc(-50% + 2.5px),-50%)}
-.wink{position:absolute;transform:translate(-50%,-50%);opacity:0;fill:none;stroke:var(--tinta);stroke-width:3.4;stroke-linecap:round;pointer-events:none}
+.wink{position:absolute;z-index:2;transform:translate(-50%,-50%);opacity:0;fill:none;stroke:var(--tinta);stroke-width:3.4;stroke-linecap:round;pointer-events:none}
 .face-him.winking{animation:none;transform:rotate(7deg) scale(1.06)}
 .face-him.winking .pupil.pr{opacity:0}
 .face-him.winking .wink{opacity:1}
-.spark{position:absolute;top:-12px;left:-8px;font-size:1.3rem;line-height:1;opacity:0;pointer-events:none}
+.spark{position:absolute;z-index:2;top:-12px;left:-8px;font-size:1.3rem;line-height:1;opacity:0;pointer-events:none}
 .face-him.winking .spark{animation:spark .8s ease-out}
 @keyframes spark{0%{opacity:0;transform:scale(.3) rotate(-20deg)}35%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1) translate(-6px,-10px)}}
 .heart{position:absolute;left:46%;top:61%;font-size:1.25rem;line-height:1;pointer-events:none;z-index:5;animation:floaty 1.7s ease-out forwards}
@@ -125,6 +127,8 @@ h2{
 .color-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .color-choice{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .color-choice label{margin:0}
+.person-colors{padding:10px;border:2px solid var(--marino);border-radius:12px;background:var(--papel)}
+.person-colors h3{margin:0 0 8px;color:var(--marino);font-size:1rem}
 .color-choice input[type="color"]{width:48px;height:42px;padding:3px;cursor:pointer}
 .panel h2{margin-top:0;text-shadow:none}
 label{display:block;font-weight:800;margin:0 0 6px}
@@ -262,6 +266,9 @@ input::placeholder{color:#6b6f93}
 @keyframes pop{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.1);opacity:1}45%{transform:scale(1)}85%{opacity:1}100%{transform:scale(1);opacity:0}}
 
 @keyframes fadeheart{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+@media (max-width:420px){
+  .color-choices{grid-template-columns:1fr}
+}
 @media (prefers-reduced-motion:reduce){
   .face-her,.face-him{animation:none}
   .pupil,.bar i{transition:none}
@@ -278,13 +285,30 @@ input::placeholder{color:#6b6f93}
 
 <!-- Avatares: los dibujos de Andreita (Sapita) y Osquitar (Sapito) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="her-hair" viewBox="0 0 600 600">
+    <path fill="var(--sapita-hair,#26223e)" d="M108 501 C96 468 100 433 96 407 C90 376 77 351 70 327 C61 297 66 270 84 247 C101 224 116 204 124 180 C132 151 145 125 165 111 C190 92 218 90 245 92 C265 92 285 103 300 101 C321 95 343 96 363 101 C390 106 405 120 419 140 C435 163 442 190 455 215 C470 239 490 256 503 281 C516 306 522 333 520 360 C518 393 521 423 526 451 C529 473 535 490 539 501 Z"/>
+  </symbol>
+  <symbol id="her-skin" viewBox="0 0 600 600">
+    <path fill="var(--sapita-skin,#f2c7a6)" d="M222 221 C236 213 251 210 267 213 C283 217 294 218 306 214 C328 207 349 210 365 218 C382 229 394 249 400 272 C407 300 404 327 394 348 C384 372 367 388 348 397 C332 405 315 409 298 408 C278 407 259 402 244 391 C225 379 210 361 201 341 C191 318 190 294 194 274 C198 253 208 234 222 221 Z"/>
+  </symbol>
+  <symbol id="him-hair" viewBox="0 0 600 600">
+    <path fill="var(--sapito-hair,#26223e)" d="M103 276 C98 259 101 238 110 214 C121 187 140 164 160 143 L174 128 L165 183 L196 151 L203 120 L228 133 L239 96 L263 137 L286 107 L302 92 L326 121 L350 101 L369 140 L398 106 L412 147 L440 59 L477 100 L497 143 L515 129 L531 145 L535 279 C516 265 498 265 484 272 L477 250 L469 285 L454 276 L431 251 L420 268 L401 271 L381 250 L369 263 L348 238 L326 259 L307 274 L286 279 L271 263 L254 248 L235 260 L211 280 L190 291 L177 270 L159 295 L143 289 L137 266 L126 296 L112 300 Z"/>
+    <path fill="var(--sapito-hair,#26223e)" d="M145 290 C158 296 171 298 183 298 C173 324 164 352 163 382 C151 375 140 365 138 350 C137 327 140 307 145 290 Z M450 280 C462 280 470 284 479 290 C478 320 471 348 462 368 C456 380 450 390 444 397 C448 360 454 330 450 280 Z"/>
+  </symbol>
+  <symbol id="him-skin" viewBox="0 0 600 600">
+    <path fill="var(--sapito-skin,#f2c7a6)" d="M151 292 C173 296 208 301 244 300 C285 299 325 294 363 290 C398 286 432 283 452 289 C464 311 468 338 466 367 C464 408 450 445 426 474 C399 505 360 525 318 530 C277 534 238 522 208 500 C180 478 161 445 151 410 C140 374 138 331 151 292 Z"/>
+  </symbol>
   <symbol id="her" viewBox="0 0 100 100">
     <rect x="3" y="3" width="94" height="94" rx="22" fill="#fff" stroke="#1C2B6E" stroke-width="6"/>
-    <image href="img/andreita-avatar.png" x="6" y="6" width="88" height="88" style="filter:var(--sapita-filter,none)"/>
+    <use href="#her-hair" x="6" y="6" width="88" height="88"/>
+    <use href="#her-skin" x="6" y="6" width="88" height="88"/>
+    <image href="img/andreita-avatar.png" x="6" y="6" width="88" height="88"/>
   </symbol>
   <symbol id="him" viewBox="0 0 100 100">
     <rect x="3" y="3" width="94" height="94" rx="22" fill="#fff" stroke="#1C2B6E" stroke-width="6"/>
-    <image href="img/osquitar-avatar.png" x="6" y="6" width="88" height="88" style="filter:var(--sapito-filter,none)"/>
+    <use href="#him-hair" x="6" y="6" width="88" height="88"/>
+    <use href="#him-skin" x="6" y="6" width="88" height="88"/>
+    <image href="img/osquitar-avatar.png" x="6" y="6" width="88" height="88"/>
   </symbol>
   <symbol id="web" viewBox="0 0 130 130">
     <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -300,6 +324,7 @@ input::placeholder{color:#6b6f93}
 <main>
   <header class="hero">
     <button class="face face-her" id="faceHer" type="button" aria-label="Andreita lanza un beso. Tócala para otro beso.">
+      <svg class="face-colorization" viewBox="0 0 600 600" aria-hidden="true"><use href="#her-hair"/><use href="#her-skin"/></svg>
       <img src="img/andreita.png" alt="" width="600" height="600">
       <i class="pupil" style="left:41.5%;top:45.2%;--d:3.7%"></i>
       <i class="pupil" style="left:61.6%;top:48.4%;--d:3.4%"></i>
@@ -309,6 +334,7 @@ input::placeholder{color:#6b6f93}
       <p>Pega un link y le llega listo para abrir en su app.</p>
     </div>
     <button class="face face-him" id="faceHim" type="button" aria-label="Osquitar guiña un ojo. Tócalo para otro guiño.">
+      <svg class="face-colorization" viewBox="0 0 600 600" aria-hidden="true"><use href="#him-hair"/><use href="#him-skin"/></svg>
       <img src="img/osquitar.png" alt="" width="600" height="600">
       <i class="pupil pl" style="left:37.4%;top:58.2%;--d:5.2%"></i>
       <i class="pupil pr" style="left:69.2%;top:53.8%;--d:5.4%"></i>
@@ -388,16 +414,30 @@ input::placeholder{color:#6b6f93}
 
     <details class="panel appearance">
       <summary>Personalizar dibujos</summary>
-      <p class="hint">Elige un tono para cada dibujo. Los cambios se comparten entre ambos.</p>
+      <p class="hint">Elige por separado el color de piel y cabello de cada dibujo. Los cambios se comparten entre ambos.</p>
       <div class="color-choices">
-        <div class="color-choice">
-          <label for="sapitoColor">Dibujo de Sapito</label>
-          <input id="sapitoColor" type="color" value="#1c2b6e" aria-label="Tono del dibujo de Sapito">
-        </div>
-        <div class="color-choice">
-          <label for="sapitaColor">Dibujo de Sapita</label>
-          <input id="sapitaColor" type="color" value="#1c2b6e" aria-label="Tono del dibujo de Sapita">
-        </div>
+        <section class="person-colors" aria-label="Colores de Sapito">
+          <h3>Sapito</h3>
+          <div class="color-choice">
+            <label for="sapitoSkin">Piel</label>
+            <input id="sapitoSkin" type="color" value="#f2c7a6" aria-label="Color de piel de Sapito">
+          </div>
+          <div class="color-choice">
+            <label for="sapitoHair">Cabello</label>
+            <input id="sapitoHair" type="color" value="#26223e" aria-label="Color de cabello de Sapito">
+          </div>
+        </section>
+        <section class="person-colors" aria-label="Colores de Sapita">
+          <h3>Sapita</h3>
+          <div class="color-choice">
+            <label for="sapitaSkin">Piel</label>
+            <input id="sapitaSkin" type="color" value="#f2c7a6" aria-label="Color de piel de Sapita">
+          </div>
+          <div class="color-choice">
+            <label for="sapitaHair">Cabello</label>
+            <input id="sapitaHair" type="color" value="#26223e" aria-label="Color de cabello de Sapita">
+          </div>
+        </section>
       </div>
       <p id="appearanceStatus" class="status" role="status" aria-live="polite"></p>
     </details>
@@ -421,8 +461,14 @@ input::placeholder{color:#6b6f93}
   };
 
   var WHO = ['Sapito', 'Sapita'];
-  var DEFAULT_AVATAR_COLOR = '#1c2b6e';
-  var avatarColors = { Sapito: DEFAULT_AVATAR_COLOR, Sapita: DEFAULT_AVATAR_COLOR };
+  var DEFAULT_AVATAR_COLORS = {
+    Sapito: { skinColor: '#f2c7a6', hairColor: '#26223e' },
+    Sapita: { skinColor: '#f2c7a6', hairColor: '#26223e' }
+  };
+  var avatarColors = {
+    Sapito: { skinColor: DEFAULT_AVATAR_COLORS.Sapito.skinColor, hairColor: DEFAULT_AVATAR_COLORS.Sapito.hairColor },
+    Sapita: { skinColor: DEFAULT_AVATAR_COLORS.Sapita.skinColor, hairColor: DEFAULT_AVATAR_COLORS.Sapita.hairColor }
+  };
   var appearanceRequest = 0;
   var code = store.get('buzon:code') || '';
   var name = store.get('buzon:name') || '';
@@ -733,33 +779,24 @@ input::placeholder{color:#6b6f93}
     st.textContent = msg || '';
   }
   function validColor(color) { return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color); }
-  function colorHue(color) {
-    var r = parseInt(color.slice(1, 3), 16) / 255;
-    var g = parseInt(color.slice(3, 5), 16) / 255;
-    var b = parseInt(color.slice(5, 7), 16) / 255;
-    var max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
-    if (!delta) return 0;
-    var h = max === r ? (g - b) / delta + (g < b ? 6 : 0)
-      : max === g ? (b - r) / delta + 2
-        : (r - g) / delta + 4;
-    return h * 60;
+  function avatarPrefix(author) { return author === 'Sapita' ? 'sapita' : 'sapito'; }
+  function avatarInput(author, part) {
+    return $('#' + avatarPrefix(author) + (part === 'skin' ? 'Skin' : 'Hair'));
   }
-  function avatarFilter(color) {
-    var rotation = (colorHue(color) - colorHue(DEFAULT_AVATAR_COLOR) + 540) % 360 - 180;
-    return Math.abs(rotation) < 1 ? 'none' : 'hue-rotate(' + rotation + 'deg) saturate(1.8)';
-  }
-  function setAvatarTint(author, color) {
-    document.documentElement.style.setProperty(
-      author === 'Sapita' ? '--sapita-filter' : '--sapito-filter',
-      avatarFilter(color)
-    );
+  function setAvatarPart(author, part, color) {
+    document.documentElement.style.setProperty('--' + avatarPrefix(author) + '-' + part, color);
   }
   function applyAvatarColors(colors) {
     WHO.forEach(function (author) {
-      var color = colors && validColor(colors[author]) ? colors[author] : DEFAULT_AVATAR_COLOR;
-      avatarColors[author] = color;
-      $('#' + (author === 'Sapita' ? 'sapitaColor' : 'sapitoColor')).value = color;
-      setAvatarTint(author, color);
+      var saved = colors && colors[author] || {};
+      var defaults = DEFAULT_AVATAR_COLORS[author];
+      var skinColor = validColor(saved.skinColor) ? saved.skinColor : defaults.skinColor;
+      var hairColor = validColor(saved.hairColor) ? saved.hairColor : defaults.hairColor;
+      avatarColors[author] = { skinColor: skinColor, hairColor: hairColor };
+      avatarInput(author, 'skin').value = skinColor;
+      avatarInput(author, 'hair').value = hairColor;
+      setAvatarPart(author, 'skin', skinColor);
+      setAvatarPart(author, 'hair', hairColor);
     });
   }
   async function loadAvatarColors() {
@@ -771,14 +808,18 @@ input::placeholder{color:#6b6f93}
       if (mine === appearanceRequest) setAppearanceStatus(e.message, 'error');
     }
   }
-  async function saveAvatarColor(author, color) {
-    if (!validColor(color)) return;
-    setAppearanceStatus('Guardando color…');
+  async function saveAvatarColors(author) {
+    var skinColor = avatarInput(author, 'skin').value;
+    var hairColor = avatarInput(author, 'hair').value;
+    if (!validColor(skinColor) || !validColor(hairColor)) return;
+    setAppearanceStatus('Guardando colores…');
     try {
-      await api('/api/avatar-colors', { method: 'POST', body: { author: author, color: color } });
-      avatarColors[author] = color;
-      setAvatarTint(author, color);
-      setAppearanceStatus('Color actualizado para ambos.');
+      await api('/api/avatar-colors', {
+        method: 'POST',
+        body: { author: author, skinColor: skinColor, hairColor: hairColor }
+      });
+      avatarColors[author] = { skinColor: skinColor, hairColor: hairColor };
+      setAppearanceStatus('Piel y cabello actualizados para ambos.');
     } catch (e) {
       applyAvatarColors(avatarColors);
       setAppearanceStatus(e.message, 'error');
@@ -854,9 +895,13 @@ input::placeholder{color:#6b6f93}
     todoAct({ action: 'add', author: name, text: text });
   });
   WHO.forEach(function (author) {
-    var input = $('#' + (author === 'Sapita' ? 'sapitaColor' : 'sapitoColor'));
-    input.addEventListener('input', function () { setAvatarTint(author, input.value); });
-    input.addEventListener('change', function () { saveAvatarColor(author, input.value); });
+    ['skin', 'hair'].forEach(function (part) {
+      var input = avatarInput(author, part);
+      input.addEventListener('input', function () {
+        if (validColor(input.value)) setAvatarPart(author, part, input.value);
+      });
+      input.addEventListener('change', function () { saveAvatarColors(author); });
+    });
   });
   $('#tabSongs').addEventListener('click', function () { setView('songs'); });
   $('#tabTodos').addEventListener('click', function () { setView('todos'); });
