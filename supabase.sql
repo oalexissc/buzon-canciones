@@ -42,3 +42,12 @@ create table if not exists todos (
 );
 create index if not exists todos_room_idx on todos (room, created_at);
 alter table todos enable row level security;
+
+-- Tono compartido de los dibujos, aislado por buzón y personaje.
+create table if not exists avatar_colors (
+  room text not null,
+  author text not null check (author in ('Sapito', 'Sapita')),
+  color text not null default '#1c2b6e' check (color ~ '^#[0-9A-Fa-f]{6}$'),
+  primary key (room, author)
+);
+alter table avatar_colors enable row level security;

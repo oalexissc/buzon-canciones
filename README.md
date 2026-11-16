@@ -17,6 +17,7 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - Andreita lanza un beso (salen corazones) y Osquitar guiña un ojo, cada 7 segundos y cada vez que se les toca. Con "reducir movimiento" activado en el celular, no se mueven solos.
 - Los avatares de las tarjetas y comentarios usan sus mismos dibujos: Osquitar es Sapito y Andreita es Sapita.
 - La pestaña **Por hacer juntos** es una lista compartida: ustedes agregan sus actividades manualmente, pueden marcarlas como hechas y cada una muestra quién la agregó y quién la completó. Para que funcione hay que correr en Supabase el bloque `todos` de `supabase.sql`.
+- **Personalizar dibujos** permite cambiar el tono de Sapito y Sapita; los colores se guardan por buzón y se comparten entre los dos. Para activarlo, corre también el bloque `avatar_colors` de `supabase.sql` en Supabase.
 
 ## Cómo convierte (importante)
 
