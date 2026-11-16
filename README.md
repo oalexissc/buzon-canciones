@@ -8,7 +8,7 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - `api/convert.js`: convierte el link entre Spotify y Apple Music (canciones y álbumes), sin servicios de terceros que puedan cerrar.
 - `api/todos.js`: la lista compartida de cosas por hacer juntos.
 - `api/avatar-colors.js`: guarda y lee los colores de piel y cabello compartidos.
-- `public/img/`: los dibujos de Andreita y Osquitar (versión grande para la cabecera y versión pequeña para los avatares).
+- `public/img/`: los dibujos de Andreita y Osquitar, más las mascotas originales de gatita astronauta y guardián de cometa usadas como decoración de fondo.
 - `api/playlist.js`: lee las canciones de una playlist pública (Spotify o Apple Music) para convertirlas una por una.
 - `api/feed.js`: lista, agrega, reacciona, fija y borra. Es lo único que habla con la base de datos.
 - `supabase.sql`: crea la tabla.

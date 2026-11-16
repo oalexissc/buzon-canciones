@@ -27,10 +27,9 @@ body{
   background-image:radial-gradient(var(--chicle) 1.6px,transparent 1.8px);
   background-size:16px 16px;
 }
-.web{position:fixed;width:150px;height:150px;pointer-events:none;color:var(--marino);opacity:.28;z-index:0}
-.web svg{width:100%;height:100%}
-.web-tl{top:0;left:0}
-.web-br{bottom:0;right:0;transform:rotate(180deg)}
+.mascot-decor{position:fixed;width:130px;height:130px;pointer-events:none;opacity:.18;z-index:0;background:center/contain no-repeat}
+.mascot-cat{top:8px;left:8px;background-image:url('img/gatita-astronauta.svg')}
+.mascot-hero{right:8px;bottom:8px;background-image:url('img/guardian-cometa.svg')}
 
 main{
   position:relative; z-index:1; max-width:640px; margin:0 auto;
@@ -268,6 +267,9 @@ input::placeholder{color:#6b6f93}
 @keyframes fadeheart{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 @media (max-width:420px){
   .color-choices{grid-template-columns:1fr}
+  .mascot-decor{width:88px;height:88px;opacity:.13}
+  .mascot-cat{top:4px;left:4px}
+  .mascot-hero{right:4px;bottom:4px}
 }
 @media (prefers-reduced-motion:reduce){
   .face-her,.face-him{animation:none}
@@ -310,16 +312,10 @@ input::placeholder{color:#6b6f93}
     <use href="#him-skin" x="6" y="6" width="88" height="88"/>
     <image href="img/osquitar-avatar.png" x="6" y="6" width="88" height="88"/>
   </symbol>
-  <symbol id="web" viewBox="0 0 130 130">
-    <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-      <path d="M0 0L124 0M0 0L115 46M0 0L88 88M0 0L47 115M0 0L0 124"/>
-      <path d="M32 0A32 32 0 0 1 0 32M64 0A64 64 0 0 1 0 64M96 0A96 96 0 0 1 0 96M124 0A124 124 0 0 1 0 124"/>
-    </g>
-  </symbol>
 </svg>
 
-<div class="web web-tl" aria-hidden="true"><svg viewBox="0 0 130 130"><use href="#web"/></svg></div>
-<div class="web web-br" aria-hidden="true"><svg viewBox="0 0 130 130"><use href="#web"/></svg></div>
+<div class="mascot-decor mascot-cat" aria-hidden="true"></div>
+<div class="mascot-decor mascot-hero" aria-hidden="true"></div>
 
 <main>
   <header class="hero">
