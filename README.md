@@ -17,7 +17,6 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - Andreita lanza un beso (salen corazones) y Osquitar guiña un ojo, cada 7 segundos y cada vez que se les toca. Con "reducir movimiento" activado en el celular, no se mueven solos.
 - Los avatares de las tarjetas y comentarios usan sus mismos dibujos: Osquitar es Sapito y Andreita es Sapita.
 - La pestaña **Por hacer juntos** es una lista compartida: ustedes agregan sus actividades manualmente, pueden marcarlas como hechas y cada una muestra quién la agregó y quién la completó. Para que funcione hay que correr en Supabase el bloque `todos` de `supabase.sql`.
-- Las preferencias de color de versiones anteriores permanecen en Supabase, pero esta página ya no las usa ni las modifica.
 
 ## Cómo convierte (importante)
 
@@ -38,7 +37,7 @@ Ni Spotify ni Apple Music ofrecen un link de playlist equivalente en la otra app
 - Se lee la página pública de la playlist, no la API oficial: Spotify desde febrero de 2026 solo deja leer playlists propias. Si Spotify o Apple cambian su página, esta parte puede dejar de funcionar y mostrará un mensaje de error.
 - Crear una playlist real dentro de Apple Music requeriría una cuenta de desarrollador de pago de Apple, por eso no se hace.
 
-Las personas se eligen entre **Sapito** y **Sapita**; cada una tiene su color y su avatar.
+Las personas se eligen entre **Sapito** y **Sapita**; cada una tiene su avatar.
 
 ## Instalación (unos 15 minutos, todo gratis)
 
