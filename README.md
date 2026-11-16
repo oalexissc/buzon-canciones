@@ -7,8 +7,7 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - `public/index.html`: toda la interfaz (diseño rosa/comic, tarjetas, reacciones, canción del día).
 - `api/convert.js`: convierte el link entre Spotify y Apple Music (canciones y álbumes), sin servicios de terceros que puedan cerrar.
 - `api/todos.js`: la lista compartida de cosas por hacer juntos.
-- `api/avatar-colors.js`: guarda y lee los colores de piel y cabello compartidos.
-- `public/img/`: los dibujos de Andreita y Osquitar, más las mascotas originales de gatita astronauta y guardián de cometa usadas como decoración de fondo.
+- `public/img/`: los dibujos de Andreita y Osquitar (versión grande para la cabecera y versión pequeña para los avatares).
 - `api/playlist.js`: lee las canciones de una playlist pública (Spotify o Apple Music) para convertirlas una por una.
 - `api/feed.js`: lista, agrega, reacciona, fija y borra. Es lo único que habla con la base de datos.
 - `supabase.sql`: crea la tabla.
@@ -18,7 +17,7 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - Andreita lanza un beso (salen corazones) y Osquitar guiña un ojo, cada 7 segundos y cada vez que se les toca. Con "reducir movimiento" activado en el celular, no se mueven solos.
 - Los avatares de las tarjetas y comentarios usan sus mismos dibujos: Osquitar es Sapito y Andreita es Sapita.
 - La pestaña **Por hacer juntos** es una lista compartida: ustedes agregan sus actividades manualmente, pueden marcarlas como hechas y cada una muestra quién la agregó y quién la completó. Para que funcione hay que correr en Supabase el bloque `todos` de `supabase.sql`.
-- **Personalizar dibujos** permite cambiar por separado el color de piel y cabello de Sapito y Sapita; los colores se guardan por buzón y se comparten entre los dos. Si ya creaste `avatar_colors`, ejecuta también sus dos instrucciones `ALTER TABLE` de `supabase.sql` en Supabase.
+- Las preferencias de color de versiones anteriores permanecen en Supabase, pero esta página ya no las usa ni las modifica.
 
 ## Cómo convierte (importante)
 
