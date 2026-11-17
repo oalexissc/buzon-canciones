@@ -29,6 +29,9 @@ body{
 .web svg{width:100%;height:100%}
 .web-tl{top:0;left:0}
 .web-br{bottom:0;right:0;transform:rotate(180deg)}
+/* Fondo decorativo: gatito con moño y héroe enmascarado repartidos por toda la página */
+.bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.34}
+@media (max-width:520px){.bg{opacity:.26}}
 
 main{
   position:relative; z-index:1; max-width:640px; margin:0 auto;
@@ -284,6 +287,66 @@ input::placeholder{color:#6b6f93}
       <path d="M32 0A32 32 0 0 1 0 32M64 0A64 64 0 0 1 0 64M96 0A96 96 0 0 1 0 96M124 0A124 124 0 0 1 0 124"/>
     </g>
   </symbol>
+</svg>
+
+<!-- Fondo: patrón con el gatito del moño y el héroe de la telaraña -->
+<svg class="bg" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="bgHeroClip"><ellipse cx="50" cy="52" rx="38" ry="42"/></clipPath>
+    <g id="bgCat" stroke="#1A1B3A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M18 40 L22 12 L46 28 Z" fill="#fff"/>
+      <path d="M82 40 L78 12 L54 28 Z" fill="#fff"/>
+      <ellipse cx="50" cy="60" rx="40" ry="32" fill="#fff"/>
+      <ellipse cx="34" cy="60" rx="4.5" ry="6" fill="#1A1B3A" stroke="none"/>
+      <ellipse cx="66" cy="60" rx="4.5" ry="6" fill="#1A1B3A" stroke="none"/>
+      <ellipse cx="50" cy="68" rx="6" ry="4" fill="#FFD93B" stroke-width="2.5"/>
+      <path d="M7 56 L22 60 M6 68 L22 66 M9 80 L25 72 M93 56 L78 60 M94 68 L78 66 M91 80 L75 72" fill="none" stroke-width="3"/>
+      <g fill="#FF4F8B" stroke-width="3">
+        <ellipse cx="68" cy="22" rx="9" ry="6" transform="rotate(-25 68 22)"/>
+        <ellipse cx="85" cy="22" rx="9" ry="6" transform="rotate(25 85 22)"/>
+        <circle cx="76.5" cy="23" r="5"/>
+      </g>
+    </g>
+    <g id="bgHero">
+      <ellipse cx="50" cy="52" rx="38" ry="42" fill="#E3243B"/>
+      <g clip-path="url(#bgHeroClip)" stroke="#1A1B3A" stroke-width="2" fill="none" opacity=".75">
+        <path d="M50 8V96M10 52H90M23 21L77 83M77 21L23 83"/>
+        <ellipse cx="50" cy="52" rx="15" ry="16"/>
+        <ellipse cx="50" cy="52" rx="28" ry="30"/>
+      </g>
+      <g stroke="#1A1B3A" stroke-width="3.5" stroke-linejoin="round">
+        <path d="M15 48 Q32 36 46 54 Q32 66 18 59 Z" fill="#fff"/>
+        <path d="M85 48 Q68 36 54 54 Q68 66 82 59 Z" fill="#fff"/>
+        <ellipse cx="50" cy="52" rx="38" ry="42" fill="none" stroke-width="4"/>
+      </g>
+    </g>
+    <g id="bgBow" fill="#FF4F8B" stroke="#1A1B3A" stroke-width="2.5" stroke-linejoin="round">
+      <ellipse cx="9" cy="12" rx="9" ry="6" transform="rotate(-20 9 12)"/>
+      <ellipse cx="31" cy="12" rx="9" ry="6" transform="rotate(20 31 12)"/>
+      <circle cx="20" cy="12" r="5"/>
+    </g>
+    <path id="bgHeart" d="M10 18C-3 9 3 -1 10 5.5C17 -1 23 9 10 18Z"/>
+    <path id="bgStar" d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z"/>
+    <g id="bgWeb" fill="none" stroke="#1C2B6E" stroke-width="1.6" stroke-linecap="round">
+      <path d="M30 2V58M2 30H58M10 10L50 50M50 10L10 50"/>
+      <circle cx="30" cy="30" r="9"/><circle cx="30" cy="30" r="18"/><circle cx="30" cy="30" r="27"/>
+    </g>
+    <pattern id="bgTile" width="320" height="320" patternUnits="userSpaceOnUse">
+      <use href="#bgCat" transform="translate(16 16) rotate(-12 31 31) scale(.62)"/>
+      <use href="#bgHeart" transform="translate(122 34)" fill="#FF4F8B"/>
+      <use href="#bgHero" transform="translate(204 22) rotate(10 29 29) scale(.58)"/>
+      <use href="#bgWeb" transform="translate(26 122)"/>
+      <use href="#bgStar" transform="translate(126 128)" fill="#FFD93B" stroke="#1A1B3A" stroke-width="1.5"/>
+      <use href="#bgBow" transform="translate(214 132)"/>
+      <use href="#bgHero" transform="translate(64 206) rotate(-8 30 30) scale(.6)"/>
+      <use href="#bgHeart" transform="translate(166 226) scale(1.2)" fill="#E3243B"/>
+      <use href="#bgCat" transform="translate(216 214) rotate(12 28 28) scale(.56)"/>
+      <use href="#bgStar" transform="translate(20 284) scale(.8)" fill="#FFD93B" stroke="#1A1B3A" stroke-width="1.5"/>
+      <use href="#bgBow" transform="translate(120 290)"/>
+      <use href="#bgHeart" transform="translate(284 176) scale(.9)" fill="#FF4F8B"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#bgTile)"/>
 </svg>
 
 <div class="web web-tl" aria-hidden="true"><svg viewBox="0 0 130 130"><use href="#web"/></svg></div>

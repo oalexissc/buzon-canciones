@@ -10,3 +10,6 @@
  ---------------------------------------------------------------------------
 
                            MMOOVVIINNGG
+
+  e  ^E  j  ^N  CR  *  Forward  one line   (or _N lines).
+  y  ^Y  k  ^K  ^P  *  Backward one line   (or _N lines).
