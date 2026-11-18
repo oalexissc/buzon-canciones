@@ -53,22 +53,19 @@ h1{
   background:#fff;border:3px solid var(--marino);border-radius:24%;box-shadow:4px 4px 0 var(--marino);
   -webkit-tap-highlight-color:transparent;
 }
-.face img{display:block;width:100%;height:100%;border-radius:inherit;filter:grayscale(1);pointer-events:none}
+.face img{display:block;width:100%;height:100%;border-radius:inherit;pointer-events:none}
+.face img.alt{position:absolute;left:0;top:0;opacity:0;transition:opacity .08s}
+.face-her.kissing img.alt,.face-him.winking img.alt{opacity:1}
 .face-her{transform:rotate(-4deg);animation:bobL 3.6s ease-in-out infinite}
 .face-him{transform:rotate(4deg);animation:bobR 3.2s ease-in-out .6s infinite}
 @keyframes bobL{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-4deg) translateY(-4px)}}
 @keyframes bobR{0%,100%{transform:rotate(4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-4px)}}
-.pupil{position:absolute;z-index:2;width:var(--d);aspect-ratio:1;border-radius:50%;background:var(--tinta);transform:translate(-50%,-50%);transition:transform .18s ease}
 .face-her.kissing{animation:none;transform:rotate(-8deg) scale(1.06)}
-.face-her.kissing .pupil{transform:translate(calc(-50% + 2.5px),-50%)}
-.wink{position:absolute;z-index:2;transform:translate(-50%,-50%);opacity:0;fill:none;stroke:var(--tinta);stroke-width:3.4;stroke-linecap:round;pointer-events:none}
 .face-him.winking{animation:none;transform:rotate(7deg) scale(1.06)}
-.face-him.winking .pupil.pr{opacity:0}
-.face-him.winking .wink{opacity:1}
 .spark{position:absolute;z-index:2;top:-12px;left:-8px;font-size:1.3rem;line-height:1;opacity:0;pointer-events:none}
 .face-him.winking .spark{animation:spark .8s ease-out}
 @keyframes spark{0%{opacity:0;transform:scale(.3) rotate(-20deg)}35%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1) translate(-6px,-10px)}}
-.heart{position:absolute;left:46%;top:61%;font-size:1.25rem;line-height:1;pointer-events:none;z-index:5;animation:floaty 1.7s ease-out forwards}
+.heart{position:absolute;left:46.6%;top:58.3%;font-size:1.25rem;line-height:1;pointer-events:none;z-index:5;animation:floaty 1.7s ease-out forwards}
 @keyframes floaty{
   0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
   15%{opacity:1}
@@ -118,8 +115,8 @@ h2{
   content:'';position:absolute;bottom:10px;width:72px;height:72px;opacity:.18;
   background:center/contain no-repeat;pointer-events:none;z-index:0
 }
-.todo-panel::before{left:14px;background-image:url('img/osquitar-avatar.png');filter:grayscale(1);transform:rotate(-8deg)}
-.todo-panel::after{right:14px;background-image:url('img/andreita-avatar.png');filter:grayscale(1);transform:rotate(8deg)}
+.todo-panel::before{left:14px;background-image:url('img/osquitar-avatar.png?v=2');transform:rotate(-8deg)}
+.todo-panel::after{right:14px;background-image:url('img/andreita-avatar.png?v=2');transform:rotate(8deg)}
 .todo-panel>*{position:relative;z-index:1}
 .panel h2{margin-top:0;text-shadow:none}
 label{display:block;font-weight:800;margin:0 0 6px}
@@ -259,7 +256,7 @@ input::placeholder{color:#6b6f93}
 @keyframes fadeheart{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){
   .face-her,.face-him{animation:none}
-  .pupil,.bar i{transition:none}
+  .bar i{transition:none}
   .heart{animation:fadeheart 1.2s linear forwards}
   .spark{display:none}
   .spin{animation-duration:2s}
@@ -275,11 +272,11 @@ input::placeholder{color:#6b6f93}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="her" viewBox="0 0 100 100">
     <rect x="3" y="3" width="94" height="94" rx="22" fill="#fff" stroke="#1C2B6E" stroke-width="6"/>
-    <image href="img/andreita-avatar.png" x="6" y="6" width="88" height="88" style="filter:grayscale(1)"/>
+    <image href="img/andreita-avatar.png?v=2" x="6" y="6" width="88" height="88"/>
   </symbol>
   <symbol id="him" viewBox="0 0 100 100">
     <rect x="3" y="3" width="94" height="94" rx="22" fill="#fff" stroke="#1C2B6E" stroke-width="6"/>
-    <image href="img/osquitar-avatar.png" x="6" y="6" width="88" height="88" style="filter:grayscale(1)"/>
+    <image href="img/osquitar-avatar.png?v=2" x="6" y="6" width="88" height="88"/>
   </symbol>
   <symbol id="web" viewBox="0 0 130 130">
     <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -354,19 +351,16 @@ input::placeholder{color:#6b6f93}
 <main>
   <header class="hero">
     <button class="face face-her" id="faceHer" type="button" aria-label="Andreita lanza un beso. Tócala para otro beso.">
-      <img src="img/andreita.png" alt="" width="600" height="600">
-      <i class="pupil" style="left:41.5%;top:45.2%;--d:3.7%"></i>
-      <i class="pupil" style="left:61.6%;top:48.4%;--d:3.4%"></i>
+      <img src="img/andreita.png?v=2" alt="" width="480" height="480">
+      <img class="alt" src="img/andreita-kiss.png?v=2" alt="" width="480" height="480">
     </button>
     <div class="hero-text">
       <h1>Buzón de canciones</h1>
       <p>Pega un link y le llega listo para abrir en su app.</p>
     </div>
     <button class="face face-him" id="faceHim" type="button" aria-label="Osquitar guiña un ojo. Tócalo para otro guiño.">
-      <img src="img/osquitar.png" alt="" width="600" height="600">
-      <i class="pupil pl" style="left:37.4%;top:58.2%;--d:5.2%"></i>
-      <i class="pupil pr" style="left:69.2%;top:53.8%;--d:5.4%"></i>
-      <svg class="wink" style="left:69.2%;top:53.8%;width:11%" viewBox="0 0 20 12" aria-hidden="true"><path d="M2 3 Q10 12 18 3"/></svg>
+      <img src="img/osquitar.png?v=2" alt="" width="480" height="480">
+      <img class="alt" src="img/osquitar-wink.png?v=2" alt="" width="480" height="480">
       <span class="spark" aria-hidden="true">✨</span>
     </button>
   </header>
