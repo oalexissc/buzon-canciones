@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<meta name="theme-color" content="#D81B60">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Buzón">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Buzón de canciones</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💌%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,6 +214,8 @@ input::placeholder{color:#6b6f93}
 .empty p{margin:6px 0;font-weight:700}
 
 .foot{display:flex;justify-content:center;margin-top:8px}
+.notify{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 22px}
+.ntext{margin:0;font-weight:700;flex:1 1 200px}
 
 /* Comentarios */
 .comments{margin-top:14px;display:grid;gap:8px}
@@ -391,6 +400,8 @@ input::placeholder{color:#6b6f93}
       <button class="tab" id="tabSongs" type="button" role="tab" aria-selected="true" aria-controls="viewSongs">Canciones</button>
       <button class="tab" id="tabTodos" type="button" role="tab" aria-selected="false" aria-controls="viewTodos">Por hacer juntos</button>
     </div>
+
+    <div id="notify" class="panel notify" hidden></div>
 
     <div id="viewSongs" role="tabpanel" aria-labelledby="tabSongs">
     <div class="panel">
@@ -828,11 +839,105 @@ input::placeholder{color:#6b6f93}
   $('#tabSongs').addEventListener('click', function () { setView('songs'); });
   $('#tabTodos').addEventListener('click', function () { setView('todos'); });
 
+  /* ---------- avisos en el celular (notificaciones) ---------- */
+  var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var STANDALONE = window.navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var CAN_PUSH = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  var vapidKey = null;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+    // al tocar un aviso, el service worker pide abrir la pestaña correcta
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'open' && code) setView(String(e.data.url).indexOf('todos') !== -1 ? 'todos' : 'songs');
+    });
+  }
+  function keyToBytes(b64) {
+    var pad = '='.repeat((4 - b64.length % 4) % 4);
+    var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function currentSub() {
+    if (!CAN_PUSH) return null;
+    var reg = await navigator.serviceWorker.ready;
+    return reg.pushManager.getSubscription();
+  }
+  function notifyBox(text, btnLabel, onClick, ghost) {
+    var box = $('#notify');
+    box.replaceChildren(el('p', { class: 'ntext', text: text }));
+    if (btnLabel) box.append(el('button', { class: 'btn small' + (ghost ? ' ghost' : ''), type: 'button', text: btnLabel, onclick: onClick }));
+    box.hidden = false;
+  }
+  async function refreshNotify() {
+    if (IS_IOS && !STANDALONE) {
+      notifyBox('Para recibir avisos en iPhone: toca Compartir, luego "Añadir a pantalla de inicio" y abre el buzón desde ese ícono.');
+      return;
+    }
+    if (!CAN_PUSH) {
+      notifyBox('Este navegador no permite avisos. En Android, abre el buzón en Chrome.');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      notifyBox('Los avisos están bloqueados. Actívalos en los ajustes del navegador o de la app para este sitio.');
+      return;
+    }
+    var sub = null;
+    try { sub = await currentSub(); } catch (e) {}
+    if (sub && Notification.permission === 'granted') {
+      notifyBox('🔔 Avisos activados en este celular.', 'Desactivar', disableNotify, true);
+      // se vuelve a registrar por si cambió la persona o el código
+      api('/api/push', { method: 'POST', body: { action: 'subscribe', who: name, subscription: sub.toJSON() } }).catch(function () {});
+      return;
+    }
+    try { vapidKey = (await api('/api/push')).publicKey; } catch (e) { vapidKey = null; }
+    if (!vapidKey) { notifyBox('Los avisos todavía no están configurados en el servidor.'); return; }
+    notifyBox('Activa los avisos para enterarte en el celular cuando el otro deje algo.', 'Activar avisos', enableNotify);
+  }
+  async function enableNotify() {
+    try {
+      var perm = await Notification.requestPermission();
+      if (perm === 'granted' && vapidKey) {
+        var reg = await navigator.serviceWorker.ready;
+        var sub = (await reg.pushManager.getSubscription()) ||
+          (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(vapidKey) }));
+        await api('/api/push', { method: 'POST', body: { action: 'subscribe', who: name, subscription: sub.toJSON() } });
+      }
+    } catch (e) {
+      notifyBox('No pude activar los avisos: ' + e.message, 'Intentar de nuevo', enableNotify);
+      return;
+    }
+    refreshNotify();
+  }
+  async function disableNotify() {
+    try {
+      var sub = await currentSub();
+      if (sub) {
+        await api('/api/push', { method: 'POST', body: { action: 'unsubscribe', endpoint: sub.endpoint } }).catch(function () {});
+        await sub.unsubscribe();
+      }
+    } catch (e) {}
+    refreshNotify();
+  }
+  // al cambiar de persona o de código, este celular deja de recibir avisos de la sesión anterior
+  function dropPush(oldCode) {
+    currentSub().then(function (s) {
+      if (!s) return;
+      fetch('/api/push', {
+        method: 'POST',
+        headers: { 'x-code': encodeURIComponent(oldCode), 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'unsubscribe', endpoint: s.endpoint })
+      }).catch(function () {}).then(function () { return s.unsubscribe(); });
+    }).catch(function () {});
+  }
+
   /* ---------- flujo ---------- */
   function enter() {
     $('#gate').hidden = true; $('#app').hidden = false;
-    setView('songs');
+    setView(location.hash === '#todos' ? 'todos' : 'songs');
     loadFeed(true);
+    refreshNotify();
     clearInterval(timer);
     timer = setInterval(function () {
       if (document.hidden) return;
@@ -840,6 +945,8 @@ input::placeholder{color:#6b6f93}
     }, 10000);
   }
   function leave() {
+    dropPush(code);
+    $('#notify').hidden = true;
     store.del('buzon:code'); store.del('buzon:name');
     code = ''; name = ''; songs = []; lastSig = ''; preview = null; todos = []; lastTodoSig = '';
     clearInterval(timer);

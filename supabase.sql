@@ -42,3 +42,15 @@ create table if not exists todos (
 );
 create index if not exists todos_room_idx on todos (room, created_at);
 alter table todos enable row level security;
+
+-- Avisos en el celular (notificaciones push): corre desde aquí hasta el final
+create table if not exists push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  room text not null,
+  who text not null,                  -- Sapito o Sapita
+  endpoint text not null unique,      -- dirección del celular en el servicio de avisos
+  subscription jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_room_idx on push_subscriptions (room);
+alter table push_subscriptions enable row level security;

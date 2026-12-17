@@ -1,0 +1,16 @@
+{
+  "name": "Buzón de canciones",
+  "short_name": "Buzón",
+  "description": "Nuestro buzón para mandarnos canciones y planes.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFE3EE",
+  "theme_color": "#D81B60",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

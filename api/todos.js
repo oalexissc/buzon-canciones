@@ -1,4 +1,5 @@
 const { httpError, roomFromReq, clip, sb } = require('./_lib');
+const { notifyOther } = require('./_push');
 
 const AUTHORS = ['Sapito', 'Sapita'];
 const COLUMNS = 'id,text,added_by,done,done_by,done_at,created_at';
@@ -35,13 +36,19 @@ module.exports = async (req, res) => {
         ...NO_BODY,
         body: JSON.stringify({ room, text, added_by: author }),
       });
+      await notifyOther(room, author, {
+        title: `${author} agregó algo por hacer ✨`,
+        body: text,
+        url: '/#todos',
+        tag: 'todo',
+      });
       return res.status(200).json({ ok: true });
     }
 
     if (body.action === 'toggle') {
       const id = uuid(body.id);
       if (!author) throw httpError(400, 'Elige si eres Sapito o Sapita.');
-      const rows = await sb(`todos?id=eq.${id}&room=eq.${room}&select=done`);
+      const rows = await sb(`todos?id=eq.${id}&room=eq.${room}&select=done,text`);
       if (!rows.length) throw httpError(404, 'Esa actividad ya no está en la lista.');
       const done = !rows[0].done;
       await sb(`todos?id=eq.${id}&room=eq.${room}`, {
@@ -53,6 +60,14 @@ module.exports = async (req, res) => {
           done_at: done ? new Date().toISOString() : null,
         }),
       });
+      if (done) {
+        await notifyOther(room, author, {
+          title: `${author} marcó algo como hecho 🎉`,
+          body: rows[0].text,
+          url: '/#todos',
+          tag: 'todo-done',
+        });
+      }
       return res.status(200).json({ ok: true });
     }
 

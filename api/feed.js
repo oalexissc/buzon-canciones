@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { httpError, roomFromReq, clip, safeUrl, sb } = require('./_lib');
+const { notifyOther } = require('./_push');
 
 const COLUMNS =
   'id,author,kind,title,artist,thumbnail,spotify_url,apple_url,page_url,note,tracks,comments,reactions,pinned,created_at';
@@ -59,6 +60,14 @@ module.exports = async (req, res) => {
           tracks: kind === 'playlist' ? cleanTracks(s.tracks) : null,
         }),
       });
+      const label = { song: 'una canción', album: 'un álbum', playlist: 'una playlist' }[kind];
+      const note = clip(body.note, 140);
+      await notifyOther(room, author, {
+        title: `${author} te dejó ${label} 🐸🎵`,
+        body: `${title}${clip(s.artist, 200) ? ` — ${clip(s.artist, 200)}` : ''}${note ? `\n“${note}”` : ''}`,
+        url: '/#songs',
+        tag: 'song',
+      });
       return res.status(200).json({ ok: true });
     }
 
@@ -82,12 +91,18 @@ module.exports = async (req, res) => {
       const author = AUTHORS.includes(body.author) ? body.author : null;
       const text = clip(body.text, 300);
       if (!author || !text) throw httpError(400, 'Escribe un comentario y elige si eres Sapito o Sapita.');
-      const rows = await sb(`songs?id=eq.${id}&room=eq.${room}&select=comments`);
+      const rows = await sb(`songs?id=eq.${id}&room=eq.${room}&select=comments,title`);
       if (!rows.length) throw httpError(404, 'Esa canción ya no está en el buzón.');
       const comments = Array.isArray(rows[0].comments) ? rows[0].comments : [];
       if (comments.length >= 50) throw httpError(400, 'Esta canción ya tiene muchos comentarios.');
       comments.push({ id: crypto.randomUUID(), author, text, created_at: new Date().toISOString() });
       await sb(`songs?id=eq.${id}&room=eq.${room}`, { method: 'PATCH', ...NO_BODY, body: JSON.stringify({ comments }) });
+      await notifyOther(room, author, {
+        title: `${author} comentó “${clip(rows[0].title, 60)}” 💬`,
+        body: text,
+        url: '/#songs',
+        tag: 'comment',
+      });
       return res.status(200).json({ ok: true });
     }
 

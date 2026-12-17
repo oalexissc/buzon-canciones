@@ -2,5 +2,10 @@
   "name": "buzon-canciones",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": "26.x" }
+  "engines": {
+    "node": "26.x"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
 }

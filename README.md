@@ -9,6 +9,8 @@ Página para mandarse canciones, álbumes y playlists de Spotify y Apple Music. 
 - `api/todos.js`: la lista compartida de cosas por hacer juntos.
 - `public/img/`: los dibujos de Andreita y Osquitar (versión grande para la cabecera y versión pequeña para los avatares).
 - `api/playlist.js`: lee las canciones de una playlist pública (Spotify o Apple Music) para convertirlas una por una.
+- `api/push.js` y `api/_push.js`: registran los celulares y envían los avisos.
+- `public/sw.js`, `public/manifest.json` y `public/icons/`: lo que convierte la página en app y muestra las notificaciones.
 - `api/feed.js`: lista, agrega, reacciona, fija y borra. Es lo único que habla con la base de datos.
 - `supabase.sql`: crea la tabla.
 
@@ -38,6 +40,29 @@ Ni Spotify ni Apple Music ofrecen un link de playlist equivalente en la otra app
 - Crear una playlist real dentro de Apple Music requeriría una cuenta de desarrollador de pago de Apple, por eso no se hace.
 
 Las personas se eligen entre **Sapito** y **Sapita**; cada una tiene su avatar.
+
+## Avisos en el celular (notificaciones)
+
+Cuando una persona deja una canción, un comentario o una actividad nueva (o marca una como hecha), a la **otra** le llega una notificación al celular. Las reacciones no avisan, para no llenar el celular.
+
+Funciona con Web Push y una PWA (la página instalada como app). No usa servicios de pago.
+
+1. **Genera las claves VAPID** (una sola vez), en la terminal del proyecto: `npx web-push generate-vapid-keys`. Imprime una clave pública y una privada.
+2. **Agrega en Vercel** (Settings > Environment Variables) y vuelve a desplegar:
+
+| Variable | Valor |
+|---|---|
+| `VAPID_PUBLIC_KEY` | la clave pública |
+| `VAPID_PRIVATE_KEY` | la clave privada (secreta, no la compartas) |
+| `VAPID_SUBJECT` | `mailto:tu-correo@ejemplo.com` (un correo tuyo real) |
+
+3. **Corre en Supabase** el bloque `push_subscriptions` de `supabase.sql`.
+4. **Cada persona** abre el buzón en su celular y toca **Activar avisos**:
+   - **Android:** funciona en Chrome o Samsung Internet. Conviene instalarlo (menú > Instalar app o Añadir a pantalla de inicio).
+   - **iPhone (iOS 16.4 o más):** es obligatorio tocar Compartir > **Añadir a pantalla de inicio**, abrir el buzón desde ese ícono y recién ahí activar los avisos.
+   - Dentro de WhatsApp o Instagram no funciona: hay que abrir el link en el navegador.
+
+El aviso se manda desde las funciones de Vercel (`api/_push.js`), justo después de guardar. Si una persona cambia de nombre o de código, su celular deja de recibir los avisos anteriores.
 
 ## Instalación (unos 15 minutos, todo gratis)
 
@@ -79,7 +104,7 @@ Crea un archivo `.env` con las variables de arriba antes de correrlo.
 
 ## Cosas que conviene saber
 
-- **No hay notificaciones.** Ella ve la canción cuando abre la página. Por eso, al enviar aparece el botón "Avisarle por WhatsApp".
+- **Los avisos solo llegan si activaste las notificaciones** en cada celular (ver la sección de avisos). Si no están activadas, queda el botón "Avisarle por WhatsApp" al enviar.
 - **El código es la única llave.** Cualquiera que lo conozca ve el buzón. Usa uno largo y no lo compartas.
 - Si cada uno escribe un código distinto, verán buzones vacíos distintos. Es el primer lugar donde revisar si "no le llega nada".
 - Apple limita las consultas a unas 20 por minuto desde la misma conexión. Para dos personas sobra; si pasa, la página espera y reintenta.
